@@ -5,16 +5,7 @@ import RPi.GPIO as GPIO
 from settings.gpio_settings import X_PIN, Y_PIN
 
 # Fallback when position is not in calibration (e.g. center)
-_UNKNOWN_DIRECTION = "CENTRO / DESCONHECIDO"
-
-# ASCII art per cardinal (Portuguese labels)
-_DIRECTION_ART: dict[str, str] = {
-    "NORTE": "      N \n      ^ \n      |",
-    "SUL": "W <---+ \n      | \n      v \n      S",
-    "LESTE": "      +---> E",
-    "OESTE": "W <---+",
-    _UNKNOWN_DIRECTION: "      +\n    ( O )",
-}
+_UNKNOWN_DIRECTION = "(0, 0)"
 
 
 def read_joystick() -> tuple[int, int]:
@@ -29,17 +20,35 @@ def draw_compass(
     y_val: int,
     position_to_direction: dict[tuple[int, int], str],
 ) -> None:
-    """Render a simple compass based on joystick direction using the calibration mapping."""
+    """Render only the appointed cardinal direction."""
+    # Convert GPIO values to 0/1 for dictionary lookup
+    x_raw = 1 if x_val == GPIO.HIGH else 0
+    y_raw = 1 if y_val == GPIO.HIGH else 0
+    
     os.system("clear")
-    print("=== BÚSSOLA DIGITAL RPi4 ===")
-    print("Mova o joystick para testar\n")
-
-    dir_name = position_to_direction.get((x_val, y_val), _UNKNOWN_DIRECTION)
-    art = _DIRECTION_ART.get(dir_name, _DIRECTION_ART[_UNKNOWN_DIRECTION])
-
-    print(f"Direção: {dir_name}")
-    print("\n" + art + "\n")
-    print("Pressione Ctrl+C para sair")
+    dir_coords = position_to_direction.get((x_raw, y_raw))
+    if dir_coords is None:
+        dir_coords = _UNKNOWN_DIRECTION
+    
+    # Mapping logical coordinates to friendly names
+    friendly_names = {
+        "(0, 1)": "NORTE (CIMA)",
+        "(0, -1)": "SUL (BAIXO)",
+        "(1, 0)": "LESTE (DIREITA)",
+        "(-1, 0)": "OESTE (ESQUERDA)",
+        "(0, 0)": "CENTRO (REPOUSO)"
+    }
+    
+    display_name = friendly_names.get(dir_coords, "DESCONHECIDO")
+    
+    print("==============================")
+    print(f"   BÚSSOLA DIGITAL JOYSTICK")
+    print("==============================")
+    # Always show raw state so center/south issues are visible
+    print(f" GPIO raw: ({x_raw}, {y_raw})")
+    print(f" Coordenadas: {dir_coords}")
+    print(f" Ponto Cardinal: {display_name}")
+    print("==============================")
 
 
 def update_compass(position_to_direction: dict[tuple[int, int], str]) -> None:
