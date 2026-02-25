@@ -1,51 +1,28 @@
-# Joystick Compass (Raspberry Pi 4)
+# Project Documentation
 
-This project reads a 2-axis joystick on a Raspberry Pi 4 and renders a simple ASCII compass in the terminal.
+This folder contains documentation for the current state of the Raspberry Pi joystick MQTT publisher.
 
-## Project layout
+## Documentation map
 
-- `main.py` – application entrypoint
-- `settings/gpio_settings.py` – GPIO pin configuration and setup
-- `scripts/compass.py` – compass drawing and joystick reading logic
-- `scripts/runtime.py` – main runtime loop
-- `docs/README.md` – this documentation
+- `mqtt_publish_schema.md`
+  - MQTT topic contract and JSON payload schema.
+  - Field definitions, examples, QoS/retain behavior.
+- `run_and_test.md`
+  - Setup, calibration, run commands, and end-to-end publish validation.
+- `troubleshooting.md`
+  - Common issues and fixes for MQTT connectivity, calibration, and runtime behavior.
 
-## Hardware
+## Current project behavior
 
-- Raspberry Pi 4
-- 2-axis joystick (digital outputs for X and Y)
+- Reads joystick states on Raspberry Pi GPIO pins (`17`, `27`).
+- Resolves movement to direction labels (`NORTE`, `SUL`, `LESTE`, `OESTE`, `CENTRO`).
+- Publishes direction changes to HiveMQ Cloud topic:
+  - `casa/cozinha/camera/direcao`
+- Sends JSON payloads with:
+  - `sensor`
+  - `valor`
+  - `unidade`
+  - `timestamp`
 
-Pins (BCM numbering):
-
-- `X_PIN = 17`
-- `Y_PIN = 27`
-
-Wire your joystick so that its X and Y digital outputs connect to these pins, with appropriate ground and VCC according to the joystick datasheet.
-
-## Software requirements
-
-- Python 3.13+
-- `RPi.GPIO` Python package
-
-Install `RPi.GPIO` with:
-
-```bash
-pip install RPi.GPIO
-```
-
-## Running
-
-From the `joystick_task` directory:
-
-```bash
-python -m joystick_task.main
-```
-
-or, if called directly:
-
-```bash
-python main.py
-```
-
-Move the joystick to see the compass update in the terminal. Press `Ctrl+C` to exit.
+For the top-level overview and quickstart, see the root `README.md`.
 
