@@ -2,7 +2,7 @@
 
 import json
 import ssl
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 import paho.mqtt.client as mqtt
@@ -18,9 +18,10 @@ class MqttDirectionPublisher:
     password: str
     topic: str
     client_id: str
+    _connected: bool = field(init=False, default=False, repr=False)
+    _client: mqtt.Client = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
-        self._connected = False
         self._client = mqtt.Client(
             callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
             client_id=self.client_id,
@@ -68,7 +69,12 @@ class MqttDirectionPublisher:
         reason_code: mqtt.ReasonCode,
         _properties: mqtt.Properties | None,
     ) -> None:
-        self._connected = reason_code == mqtt.ReasonCode(0)
+        # paho-mqtt v2 passes a ReasonCode object; do not construct a new one
+        # from `0` here because some versions resolve names instead of numeric ids.
+        try:
+            self._connected = int(reason_code) == 0
+        except Exception:
+            self._connected = str(reason_code).lower() == "success"
         if self._connected:
             print("[MQTT] Connected to HiveMQ Cloud.")
         else:
